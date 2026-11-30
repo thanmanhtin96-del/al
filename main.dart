@@ -86,7 +86,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
   List<SpendItem> _spends = []; // Danh sách từng lần chi tiêu
 
   double _posXRatio = 0.5;
-  double _posYRatio = 0.72;
+  double _posYRatio = 0.78; // Mặc định thấp hơn để tránh vùng đồng hồ màn hình khóa
   String? _customBgPath;
   String _statusMsg = 'Chưa đồng bộ màn hình khóa';
   bool _isSyncing = false;
@@ -123,7 +123,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
           _totalSavingText = raw['totalSavingText'] ?? '0 đ';
           _debtAmount = (raw['debtAmount'] as num?)?.toDouble() ?? 0.0;
           _posXRatio = (raw['posXRatio'] as num?)?.toDouble() ?? 0.5;
-          _posYRatio = (raw['posYRatio'] as num?)?.toDouble() ?? 0.72;
+          _posYRatio = (raw['posYRatio'] as num?)?.toDouble() ?? 0.78;
           _customBgPath = raw['customBgPath'];
           _statusMsg = raw['statusMsg'] ?? 'Đã tải dữ liệu';
           final list = raw['spends'] as List? ?? [];
@@ -201,6 +201,13 @@ class _BudgetScreenState extends State<BudgetScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    } on MissingPluginException {
+      if (mounted) {
+        setState(() {
+          _statusMsg =
+              'Lỗi: File MainActivity.kt chưa được ghi đè khi build APK. Hãy dùng workflow v4 mới.';
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -480,12 +487,12 @@ class _BudgetScreenState extends State<BudgetScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Vị trí khung 4x3cm & Hình nền khóa',
+                'Vị trí khung gọn & Hình nền khóa',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               const Text(
-                'Mặc định app tự lấy lại hình nền khóa hiện tại của Xiaomi 15 và dán khung nhỏ 4x3cm đè lên. Nếu HyperOS ẩn nền cũ, bạn có thể nhập đường dẫn ảnh nền gốc bên dưới:',
+                'Mặc định khung đặt ở vị trí thấp (78%) để tránh chồng lấn vùng đồng hồ trên màn hình khóa Xiaomi 15:',
                 style: TextStyle(color: Colors.white60, fontSize: 12),
               ),
               const SizedBox(height: 14),
@@ -498,11 +505,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 onChanged: (v) => setModalState(() => tempX = v),
               ),
               Text(
-                  'Vị trí dọc từ trên xuống: ${(tempY * 100).round()}% (72% = nửa dưới)',
+                  'Vị trí dọc từ trên xuống: ${(tempY * 100).round()}% (78% = dưới đồng hồ)',
                   style: const TextStyle(fontSize: 13)),
               Slider(
                 value: tempY,
-                min: 0.15,
+                min: 0.55,
                 max: 0.92,
                 onChanged: (v) => setModalState(() => tempY = v),
               ),
@@ -611,11 +618,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
             child: Column(
               children: [
                 const Text(
-                  'XEM TRƯỚC KHUNG NHỎ 4cm × 3cm TRÊN MÀN HÌNH KHÓA',
+                  'XEM TRƯỚC KHUNG NHỎ GỌN TRÊN MÀN HÌNH KHÓA',
                   style: TextStyle(
                       color: Colors.white54,
-                      fontSize: 11,
-                      letterSpacing: 0.8),
+                      fontSize: 10.5,
+                      letterSpacing: 0.7),
                 ),
                 const SizedBox(height: 8),
                 RepaintBoundary(
@@ -641,8 +648,12 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 Text(
                   _statusMsg,
                   textAlign: TextAlign.center,
-                  style:
-                      const TextStyle(color: Color(0xFF34D399), fontSize: 11),
+                  style: TextStyle(
+                    color: _statusMsg.startsWith('Lỗi')
+                        ? Colors.redAccent
+                        : const Color(0xFF34D399),
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
@@ -834,18 +845,18 @@ class _BudgetScreenState extends State<BudgetScreen> {
     );
   }
 
-  /// Khung nhỏ cố định kích thước 4cm x 3cm (241 x 181 logical px -> render x3.0 = 723 x 543 px trên Xiaomi 15)
-  /// Cỡ chữ thu gọn vừa vặn để hiển thị đủ 5 dòng thông tin trên màn hình khóa mà không đổi kích thước khung:
-  /// 1. Tổng tiền có | 2. Đã dùng | 3. Mục tiêu TK tháng | 4. Tổng tiết kiệm | 5. Đang nợ
+  /// Khung thu nhỏ hơn nữa (~3.2cm x 2.6cm -> 193 x 157 logical px, render x3.0 = 579 x 471 px)
+  /// Hiển thị 5 dòng gọn gàng trên màn hình khóa:
+  /// Tổng tiền có, Đã dùng, Còn lại, Mục tiêu TK, Tổng tiết kiệm
   Widget _buildMiniLockScreenCard() {
     return Container(
-      width: 241,
-      height: 181,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      width: 193,
+      height: 157,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xD90E131D),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x6638BDF8), width: 1.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x6638BDF8), width: 1.0),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -855,22 +866,22 @@ class _BudgetScreenState extends State<BudgetScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'TÀI CHÍNH CÁ NHÂN',
+                'TÀI CHÍNH',
                 style: TextStyle(
                   color: Color(0xFF38BDF8),
-                  fontSize: 7.5,
+                  fontSize: 7.0,
                   fontWeight: FontWeight.bold,
-                  letterSpacing: 0.6,
+                  letterSpacing: 0.5,
                 ),
               ),
               Text(
                 DateFormat('dd/MM').format(DateTime.now()),
-                style: const TextStyle(color: Colors.white54, fontSize: 7.5),
+                style: const TextStyle(color: Colors.white54, fontSize: 7.0),
               ),
             ],
           ),
           _buildMiniLine(
-            'Tổng tiền có:',
+            'Tiền có:',
             _money(_availableMoney),
             Colors.white,
           ),
@@ -880,19 +891,19 @@ class _BudgetScreenState extends State<BudgetScreen> {
             const Color(0xFFFBBF24),
           ),
           _buildMiniLine(
-            'Mục tiêu TK tháng:',
+            'Còn lại:',
+            _money(_remainingMoney),
+            _remainingMoney < 0 ? Colors.redAccent : const Color(0xFF38BDF8),
+          ),
+          _buildMiniLine(
+            'Mục tiêu TK:',
             _money(_monthlySavingGoal),
             const Color(0xFFC4B5FD),
           ),
           _buildMiniLine(
-            'Tổng tiết kiệm:',
+            'Tổng TK:',
             _totalSavingText,
             const Color(0xFF34D399),
-          ),
-          _buildMiniLine(
-            'Đang nợ:',
-            _money(_debtAmount),
-            const Color(0xFFF87171),
           ),
         ],
       ),
@@ -907,11 +918,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
           label,
           style: const TextStyle(
             color: Colors.white70,
-            fontSize: 8.8,
+            fontSize: 7.8,
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 3),
         Flexible(
           child: Text(
             val,
@@ -920,7 +931,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
             textAlign: TextAlign.right,
             style: TextStyle(
               color: valColor,
-              fontSize: 9.2,
+              fontSize: 8.2,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -929,3 +940,4 @@ class _BudgetScreenState extends State<BudgetScreen> {
     );
   }
 }
+
